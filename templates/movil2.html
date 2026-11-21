@@ -2206,6 +2206,14 @@ function aplicarColaPresupuestosLocal(ops) {
   }
 }
 
+// #region agent log
+function dbgSync(hypothesisId, location, message, data) {
+  const body = JSON.stringify({sessionId:"c268e0",runId:"pre",hypothesisId,location,message,data,timestamp:Date.now()});
+  fetch("http://127.0.0.1:7928/ingest/4fe546f9-0a1d-4c35-86d2-eaab492eb269",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"c268e0"},body}).catch(()=>{});
+  fetch((location.origin || "") + "/api/_dbg",{method:"POST",headers:{"Content-Type":"application/json"},body}).catch(()=>{});
+}
+// #endregion
+
 function aplicarRespuestaFaenas(d) {
   if (!d || !d.ok) return false;
   let ok = false;
@@ -2221,6 +2229,27 @@ function aplicarRespuestaFaenas(d) {
     (state.faenas || []).forEach(f => recalcularPresupuestoLocal(f));
     localStorage.setItem("faenas_cache", JSON.stringify(state.faenas));
   } catch (e) {}
+  // #region agent log
+  try {
+    const abierta = state.faenaActualId;
+    const conGastos = (state.faenas || []).filter(x => (x.gastos || []).length || (x.gastos_reales || []).length).slice(0, 6);
+    const conPres = (state.faenas || []).filter(x => (x.presupuesto || []).length).slice(0, 4);
+    dbgSync("A", "movil2.html:aplicarRespuestaFaenas", "gastos-tras-descarga", {
+      faena: abierta,
+      parcial: !!document.getElementById("m-presupuesto-parcial-mov")?.classList.contains("open"),
+      faenas: conGastos.map(f => ({
+        id: f.id,
+        n: (f.gastos || []).length,
+        reales: (f.gastos_reales || []).length,
+        tipos: (f.gastos || []).slice(0, 4).map(g => ({id: g.id, tipo: g.tipo, d: String(g.descripcion || "").slice(0, 20)}))
+      })),
+      pres: conPres.map(f => ({
+        id: f.id,
+        lineas: (f.presupuesto || []).slice(0, 4).map(p => ({id: p.id, tipo: p.tipo, d: String(p.descripcion || "").slice(0, 16)}))
+      }))
+    });
+  } catch (e) {}
+  // #endregion
   return ok;
 }
 
@@ -5170,6 +5199,17 @@ async function eliminarFotoSincronizada(faenaId, idx) {
 
 function renderPanelGastos(f) {
   const faenaId = f.id || f._tempId;
+  // #region agent log
+  try {
+    const usaReales = !!(f.gastos_reales && f.gastos_reales.length);
+    const src = usaReales ? f.gastos_reales : (f.gastos || []);
+    dbgSync("B", "movil2.html:renderPanelGastos", "pinta-gastos", {
+      faena: faenaId,
+      usaReales,
+      tipos: src.slice(0, 8).map(g => ({id: g.id, tipo: g.tipo, d: String(g.descripcion || "").slice(0, 24)}))
+    });
+  } catch (e) {}
+  // #endregion
   const cola = cargarCola();
   const pendientesGastos = cola.gastos.filter(g => String(g.faena_id) === String(faenaId));
   const gastos = (f.gastos_reales && f.gastos_reales.length)
