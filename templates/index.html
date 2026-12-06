@@ -2645,7 +2645,7 @@ async function asegurarMaterialesPc() {
 
 async function refrescarDatosInicialesPc() {
   await Promise.all([
-    cargarFaenas(true), cargarClientes(true), cargarIntermediarios(true)
+    cargarFaenas(true), cargarClientes(true), cargarIntermediarios(true), asegurarMaterialesPc()
   ]);
   if (sesionSucia) return;
   guardarCachePc();
@@ -4586,7 +4586,7 @@ async function guardarArticulosComoGastos(faenaId, articulos) {
   return insertados;
 }
 
-function abrirGasto(faenaId) {
+async function abrirGasto(faenaId) {
   document.getElementById("gasto-faena-id").value = faenaId;
   document.getElementById("gasto-id").value = "";
   document.getElementById("gasto-modal-title").textContent = "💶 Nuevo Gasto";
@@ -4596,9 +4596,9 @@ function abrirGasto(faenaId) {
   setEstadoGastosPdf("");
   const btnElim = document.getElementById("gasto-eliminar-btn");
   if (btnElim) btnElim.style.display = "none";
+  try { await asegurarMaterialesPc(); } catch (e) {}
   rellenarCategoriaGasto("Otros");
   abrirModal("m-gasto");
-  cargarCategorias(true).then(() => rellenarCategoriaGasto(document.getElementById("g-tipo").value || "Otros"));
 }
 function rellenarCategoriaGasto(valor) {
   const el = document.getElementById("g-tipo");
@@ -4608,21 +4608,21 @@ function rellenarCategoriaGasto(valor) {
   const match = [...el.options].find(o => o.value.toLowerCase() === sel.toLowerCase());
   if (match) el.value = match.value;
 }
-function abrirEditarGasto(gastoId, faenaId) {
+async function abrirEditarGasto(gastoId, faenaId) {
   const gasto = (state.detalleActual.gastos || []).find(g => String(g.id) === String(gastoId));
   if (!gasto) return;
   document.getElementById("gasto-faena-id").value = faenaId;
   document.getElementById("gasto-id").value = gasto.id;
   document.getElementById("gasto-modal-title").textContent = "✏️ Editar Gasto";
   document.getElementById("g-desc").value = gasto.descripcion || "";
-  rellenarCategoriaGasto(gasto.tipo || "Otros");
   document.getElementById("g-cant").value = gasto.cantidad ?? 1;
   document.getElementById("g-precio").value = gasto.precio_unitario ?? 0;
   const btnElim = document.getElementById("gasto-eliminar-btn");
   if (btnElim) btnElim.style.display = "inline-flex";
+  try { await asegurarMaterialesPc(); } catch (e) {}
+  rellenarCategoriaGasto(gasto.tipo || "Otros");
   cerrarModal("m-detalle");
   abrirModal("m-gasto");
-  cargarCategorias(true).then(() => rellenarCategoriaGasto(document.getElementById("g-tipo").value || gasto.tipo || "Otros"));
 }
 async function guardarGasto() {
   const faenaId = document.getElementById("gasto-faena-id").value;

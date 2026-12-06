@@ -5070,6 +5070,21 @@ async function procesarListaFotos(files) {
     });
   }
   if (f) renderPanelFotos(f);
+  if (String(fotoFaenaId) === "book") {
+    if (!nuevas.length) { toast("No se pudo leer la foto del dispositivo", true); return; }
+    const cola = cargarCola();
+    cola.bookPendiente = cola.bookPendiente || [];
+    for (const foto of nuevas) {
+      cola.bookPendiente.push({ faena_id: 0, titulo: "Foto", data: foto.data });
+      bookCache.unshift({ titulo: "Foto", data: foto.data, faena_id: 0 });
+    }
+    guardarCola(cola);
+    try { localStorage.setItem("book_cache", JSON.stringify(bookCache)); } catch (e) {}
+    renderBookMovil();
+    toast(`✓ ${guardadas} foto${guardadas > 1 ? "s" : ""} en el book`);
+    programarSyncFondo(400);
+    return;
+  }
   if (guardadas) toast(`✓ ${guardadas} foto${guardadas>1?"s":""} hecha${guardadas>1?"s":""}`);
   if (String(fotoFaenaId) === "elegir") {
     window._fotosDestinoPendientes = nuevas;
@@ -7757,9 +7772,25 @@ let bookDirHandle = null;
 let bookModoSel = false;
 const bookSel = new Set();
 
-async function añadirFotoBook(faenaId = null) {
-  window._elegirDestinoFoto = true;
-  await añadirFoto("elegir");
+function añadirFotoBook() {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*,.heic,.heif";
+  input.multiple = true;
+  input.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;z-index:99999;";
+  document.body.appendChild(input);
+  input.addEventListener("change", () => {
+    const files = Array.from(input.files || []);
+    setTimeout(() => { try { input.remove(); } catch (e) {} }, 800);
+    if (!files.length) return;
+    fotoFaenaId = "book";
+    procesarListaFotos(files);
+  });
+  try { input.click(); }
+  catch (e) {
+    try { input.remove(); } catch (e2) {}
+    toast("No se pudo abrir la galería", true);
+  }
 }
 
 async function configurarCarpetaBook() {
@@ -8958,7 +8989,7 @@ async function recargarDatos() {
 
 async function init() {
   // Forzar descarga de UI nueva si el SW tenía una versión vieja
-  const UI_VER = "74-categorias-gasto";
+  const UI_VER = "75-book-galeria";
   try {
     const fuerza = /[?&](v|refresh)=/i.test(location.search || "");
     if (fuerza || localStorage.getItem("faenas_ui_ver") !== UI_VER) {
