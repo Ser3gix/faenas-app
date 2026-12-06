@@ -1596,6 +1596,7 @@ textarea { resize: vertical; min-height: 80px; }
     </div>
     <div class="form-box" id="ticket-paso3" style="display:none">
       <div class="form-title">Paso 3 — Revisar materiales <span style="font-size:0.7rem;font-weight:500;color:#999">v65y</span></div>
+      <button class="btn btn-s" type="button" onclick="resetearAnalisisTicket()" style="margin-bottom:10px">↺ Resetear imagen y resultado</button>
       <div class="field">
         <label>Destino global</label>
         <select id="ticket-destino" onchange="actualizarDestinoTicket()">
@@ -7165,6 +7166,8 @@ function cancelarTicket(mostrarMensaje = true) {
   const docIn = document.getElementById("ticket-doc-movil");
   if (docIn) docIn.value = "";
   document.getElementById("ticket-preview-movil").style.display = "none";
+  const imgTicket = document.getElementById("ticket-img-movil");
+  if (imgTicket) imgTicket.removeAttribute("src");
   document.getElementById("ticket-doc-info").style.display = "none";
   document.getElementById("ticket-paso2").style.display = "none";
   document.getElementById("ticket-paso3").style.display = "none";
@@ -7216,6 +7219,11 @@ function borrarResultadosTicketMovil() {
 function limpiarImagenTicket() {
   cancelarTicket(false);
   toast("Imagen eliminada");
+}
+
+function resetearAnalisisTicket() {
+  cancelarTicket(false);
+  toast("Imagen y resultado borrados. Puedes analizar otro ticket.");
 }
 
 function restaurarTicket() {
@@ -8882,7 +8890,7 @@ async function recargarDatos() {
 
 async function init() {
   // Forzar descarga de UI nueva si el SW tenía una versión vieja
-  const UI_VER = "72-accion-una-vez";
+  const UI_VER = "73-reset-ticket";
   try {
     const fuerza = /[?&](v|refresh)=/i.test(location.search || "");
     if (fuerza || localStorage.getItem("faenas_ui_ver") !== UI_VER) {
