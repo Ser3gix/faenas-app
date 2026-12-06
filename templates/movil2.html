@@ -1675,6 +1675,17 @@ textarea { resize: vertical; min-height: 80px; }
     <div id="book-movil-galeria"></div>
   </div>
 
+<div class="overlay-modal" id="m-book-editar">
+  <div class="modal-box">
+    <div class="form-title">Editar foto</div>
+    <input type="hidden" id="book-edit-id">
+    <div class="field"><label>Nombre</label><input id="book-edit-titulo" placeholder="Nombre de la foto"></div>
+    <div class="field"><label>Faena</label><select id="book-edit-faena"></select></div>
+    <button class="btn btn-p" type="button" onclick="guardarEdicionBookMovil(this)">Guardar</button>
+    <button class="btn btn-s" type="button" onclick="cerrarModal('m-book-editar')">Cancelar</button>
+  </div>
+</div>
+
   <!-- Slide: JIMMI -->
   <div class="slide" id="sl-ia">
     <div class="form-title" style="border:none;margin-bottom:12px;padding:0">Jimmi</div>
@@ -2048,6 +2059,7 @@ function cargarCola() {
     definicionesPendientes: JSON.parse(localStorage.getItem("cola_definicionesPendientes") || "[]"),
     bookEliminar:           JSON.parse(localStorage.getItem("cola_bookEliminar")|| "[]"),
     bookPendiente:           JSON.parse(localStorage.getItem("cola_bookPendiente")|| "[]"),
+    bookEditar:             JSON.parse(localStorage.getItem("cola_bookEditar")|| "[]"),
     faenasEliminar:         JSON.parse(localStorage.getItem("cola_faenasEliminar")|| "[]"),
     tiempos:                JSON.parse(localStorage.getItem("cola_tiempos") || "[]"),
     presupuestos:           JSON.parse(localStorage.getItem("cola_presupuestos") || "[]"),
@@ -2078,6 +2090,10 @@ function guardarCola(c, opts) {
   localStorage.setItem("cola_definicionesPendientes",  JSON.stringify(c.definicionesPendientes || []));
   localStorage.setItem("cola_bookEliminar",            JSON.stringify(c.bookEliminar || []));
   localStorage.setItem("cola_bookPendiente",           JSON.stringify(c.bookPendiente || []));
+  const bookEditar = c.bookEditar !== undefined
+    ? (c.bookEditar || [])
+    : JSON.parse(localStorage.getItem("cola_bookEditar") || "[]");
+  localStorage.setItem("cola_bookEditar", JSON.stringify(bookEditar));
   localStorage.setItem("cola_tiempos",                 JSON.stringify(c.tiempos || []));
   localStorage.setItem("cola_presupuestos",            JSON.stringify(c.presupuestos || []));
   localStorage.setItem("cola_materialesEliminar",      JSON.stringify(c.materialesEliminar || []));
@@ -5076,8 +5092,9 @@ async function procesarListaFotos(files) {
     const cola = cargarCola();
     cola.bookPendiente = cola.bookPendiente || [];
     for (const foto of nuevas) {
-      cola.bookPendiente.push({ faena_id: 0, titulo: "Foto", data: foto.data });
-      bookCache.unshift({ titulo: "Foto", data: foto.data, faena_id: 0 });
+      const tempId = "book_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+      cola.bookPendiente.push({ _tempId: tempId, faena_id: 0, titulo: "Foto", data: foto.data });
+      bookCache.unshift({ _tempId: tempId, titulo: "Foto", data: foto.data, faena_id: 0 });
     }
     guardarCola(cola);
     try { localStorage.setItem("book_cache", JSON.stringify(bookCache)); } catch (e) {}
@@ -5133,8 +5150,9 @@ async function confirmarDestinoFoto(tipo, btn) {
     const cola = cargarCola();
     cola.bookPendiente = cola.bookPendiente || [];
     for (const foto of fotos) {
-      cola.bookPendiente.push({ faena_id: faenaId || 0, titulo: "Foto", data: foto.data });
-      bookCache.unshift({ titulo: "Foto", data: foto.data, faena_id: faenaId || 0 });
+      const tempId = foto._tempId || ("book_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8));
+      cola.bookPendiente.push({ _tempId: tempId, faena_id: faenaId || 0, titulo: "Foto", data: foto.data });
+      bookCache.unshift({ _tempId: tempId, titulo: "Foto", data: foto.data, faena_id: faenaId || 0 });
     }
     guardarCola(cola);
     try { localStorage.setItem("book_cache", JSON.stringify(bookCache)); } catch (e) {}
@@ -7858,7 +7876,7 @@ function renderBookMovil() {
   }
   el.innerHTML = `<div class="book-grid">${lista.map(f => {
     const src = urlFotoBook(f);
-    const id = f.id || f.nombre || "";
+    const id = idFotoBook(f);
     const sel = bookSel.has(String(id));
     const meta = [f.faena_numero, f.cliente_nombre].filter(Boolean).join(" · ") || "Sin faena";
     const click = bookModoSel ? `toggleSelBook('${escHtml(String(id))}')` : `verFotoBook('${escHtml(String(id))}')`;
@@ -7869,13 +7887,73 @@ function renderBookMovil() {
       <div class="book-card-info">
         <div class="book-card-titulo">${escHtml(f.titulo || "Sin título")}</div>
         <div class="book-card-meta">${escHtml(meta)}</div>
+        <button type="button" class="btn btn-s btn-inline" style="margin-top:6px" onclick="event.stopPropagation();abrirEditarBookMovil('${escHtml(String(id))}')">Editar</button>
       </div>
     </div>`;
   }).join("")}</div>`;
 }
 
+function idFotoBook(f) {
+  if (!f) return "";
+  return String(f.id || f._tempId || f.nombre || "");
+}
+
 function fotoBookPorId(id) {
-  return bookCache.find(f => String(f.id || f.nombre || "") === String(id));
+  return bookCache.find(f => idFotoBook(f) === String(id));
+}
+
+function abrirEditarBookMovil(id) {
+  const f = fotoBookPorId(id);
+  if (!f) return;
+  document.getElementById("book-edit-id").value = idFotoBook(f);
+  document.getElementById("book-edit-titulo").value = f.titulo && f.titulo !== "Foto" ? f.titulo : (f.titulo || "");
+  const sel = document.getElementById("book-edit-faena");
+  const opciones = [{ value: "0", label: "— Sin faena —" }];
+  for (const x of state.faenas || []) {
+    opciones.push({ value: String(x.id || x._tempId), label: `${x.numero || ""} · ${x.cliente_nombre || ""}` });
+  }
+  const actual = f.faena_id ? String(f.faena_id) : "0";
+  if (!opciones.some(o => o.value === actual)) {
+    const etiqueta = [f.faena_numero, f.cliente_nombre].filter(Boolean).join(" · ") || "Faena";
+    opciones.push({ value: actual, label: etiqueta });
+  }
+  sel.innerHTML = opciones.map(o => `<option value="${escHtml(o.value)}">${escHtml(o.label)}</option>`).join("");
+  sel.value = actual;
+  abrirModal("m-book-editar");
+}
+
+function guardarEdicionBookMovil(btn) {
+  const id = document.getElementById("book-edit-id").value;
+  const titulo = document.getElementById("book-edit-titulo").value.trim() || "Foto";
+  const faenaId = document.getElementById("book-edit-faena").value || "0";
+  const f = fotoBookPorId(id);
+  if (!f) { toast("No encuentro la foto", true); return; }
+  if (!empezarAccion("book-edit-" + id, btn)) return;
+  const faena = (state.faenas || []).find(x => String(x.id || x._tempId) === String(faenaId));
+  f.titulo = titulo;
+  f.faena_id = faenaId === "0" ? 0 : faenaId;
+  f.faena_numero = faena ? (faena.numero || "") : (faenaId === "0" ? "" : (f.faena_numero || ""));
+  f.cliente_nombre = faena ? (faena.cliente_nombre || "") : (faenaId === "0" ? "" : (f.cliente_nombre || ""));
+  const cola = cargarCola();
+  if (f.id) {
+    cola.bookEditar = cola.bookEditar || [];
+    const idx = cola.bookEditar.findIndex(x => String(x.id) === String(f.id));
+    const entrada = { id: f.id, titulo, faena_id: Number(f.faena_id) || 0 };
+    if (idx >= 0) cola.bookEditar[idx] = entrada;
+    else cola.bookEditar.push(entrada);
+  } else {
+    const p = (cola.bookPendiente || []).find(x => String(x._tempId || "") === String(f._tempId || ""));
+    if (p) {
+      p.titulo = titulo;
+      p.faena_id = Number(f.faena_id) || 0;
+    }
+  }
+  guardarCola(cola);
+  try { localStorage.setItem("book_cache", JSON.stringify(bookCache)); } catch (e) {}
+  renderBookMovil();
+  cerrarModal("m-book-editar");
+  toast("✓ Foto actualizada");
+  terminarAccion("book-edit-" + id, btn);
 }
 
 function verFotoBook(id) {
@@ -7901,7 +7979,7 @@ async function compartirFotosBookSel() {
   const ids = [...bookSel];
   if (!ids.length) { toast("Elige al menos una foto", true); return; }
   for (const id of ids) {
-    const idx = bookCache.findIndex(f => String(f.id || f.nombre || "") === String(id));
+    const idx = bookCache.findIndex(f => idFotoBook(f) === String(id));
     if (idx >= 0) await compartirFotoBook(idx);
   }
 }
@@ -7911,7 +7989,7 @@ async function quitarFotosBookSel() {
   if (!ids.length) { toast("Elige al menos una foto", true); return; }
   if (!confirm(`¿Quitar ${ids.length} foto${ids.length === 1 ? "" : "s"} del book?`)) return;
   for (const id of ids) {
-    const idx = bookCache.findIndex(f => String(f.id || f.nombre || "") === String(id));
+    const idx = bookCache.findIndex(f => idFotoBook(f) === String(id));
     if (idx >= 0) await quitarDelBook(idx, true);
   }
   bookSel.clear();
@@ -7962,6 +8040,19 @@ async function sincronizarBook(API) {
       try { await fetch(`${API}/book/${id}`, { method: "DELETE", signal: faenasAbortTimeout(10000) }); } catch (e) {}
     }
     cola.bookEliminar = [];
+    const bookEditarOk = [];
+    for (const ed of (cola.bookEditar || [])) {
+      try {
+        const r = await fetch(`${API}/book/${ed.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ titulo: ed.titulo || "", faena_id: ed.faena_id || 0 }),
+          signal: faenasAbortTimeout(20000)
+        });
+        if (!r.ok) bookEditarOk.push(ed);
+      } catch (e) { bookEditarOk.push(ed); }
+    }
+    cola.bookEditar = bookEditarOk;
     for (const foto of (cola.bookPendiente||[])) {
       try {
         const r = await fetch(`${API}/book`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({faena_id: foto.faena_id || 0, titulo:foto.titulo, descripcion:"", data:foto.data}), signal: faenasAbortTimeout(30000) });
@@ -8139,7 +8230,7 @@ function contarPendientesCola() {
     c.fotos.length + c.ticketFotos.length + tkt +
     (c.definicionesPendientes||[]).length + (c.faenasEditar||[]).length +
     (c.gastos||[]).length + (c.cobros||[]).length + (c.tiempos||[]).length +
-    (c.bookPendiente||[]).length + (c.bookEliminar||[]).length +
+    (c.bookPendiente||[]).length + (c.bookEliminar||[]).length + (c.bookEditar||[]).length +
     (c.faenasEliminar||[]).length + (c.tickets||[]).length +
     (c.presupuestos||[]).length + (c.materialesEliminar||[]).length;
 }
@@ -8152,7 +8243,7 @@ function colaVacia() {
   return {
     clientes: [], faenas: [], anotaciones: [], anotacionesEditar: [], anotacionesEliminar: [],
     fotos: [], ticketFotos: [], tickets: [], faenasEditar: [], definicionesPendientes: [],
-    bookEliminar: [], bookPendiente: [], tiempos: [], faenasEliminar: [], gastos: [], cobros: [], presupuestos: [], materialesEliminar: []
+    bookEliminar: [], bookPendiente: [], bookEditar: [], tiempos: [], faenasEliminar: [], gastos: [], cobros: [], presupuestos: [], materialesEliminar: []
   };
 }
 
@@ -8751,6 +8842,7 @@ async function sincronizar(opts) {
     colaLimpia.ticketFotos = ticketFotosPend;
     colaLimpia.definicionesPendientes = [];
     colaLimpia.bookPendiente = cola.bookPendiente || [];
+    colaLimpia.bookEditar = (cargarCola().bookEditar || []);
     colaLimpia.bookEliminar = cola.bookEliminar || [];
     colaLimpia.faenasEliminar = cola.faenasEliminar || [];
     guardarCola(colaLimpia, { silencioso: true, sinFondo: true });
@@ -8995,7 +9087,7 @@ async function recargarDatos() {
 
 async function init() {
   // Forzar descarga de UI nueva si el SW tenía una versión vieja
-  const UI_VER = "76-book-dos-botones";
+  const UI_VER = "77-book-editar";
   try {
     const fuerza = /[?&](v|refresh)=/i.test(location.search || "");
     if (fuerza || localStorage.getItem("faenas_ui_ver") !== UI_VER) {
