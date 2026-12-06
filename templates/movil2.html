@@ -1662,6 +1662,7 @@ textarea { resize: vertical; min-height: 80px; }
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
         <button class="btn btn-s btn-inline" id="btn-book-sel" onclick="alternarSeleccionBook()">Seleccionar</button>
         <button class="btn btn-p btn-inline" onclick="añadirFotoBook()">+ Foto</button>
+        <button class="btn btn-s btn-inline" onclick="añadirFotoBookDispositivo()">Galería</button>
         <button class="btn btn-g btn-inline" onclick="compartirBook()">↗</button>
       </div>
     </div>
@@ -7772,7 +7773,12 @@ let bookDirHandle = null;
 let bookModoSel = false;
 const bookSel = new Set();
 
-function añadirFotoBook() {
+async function añadirFotoBook(faenaId = null) {
+  window._elegirDestinoFoto = true;
+  await añadirFoto("elegir");
+}
+
+function añadirFotoBookDispositivo() {
   const input = document.createElement("input");
   input.type = "file";
   input.accept = "image/*,.heic,.heif";
@@ -8989,7 +8995,7 @@ async function recargarDatos() {
 
 async function init() {
   // Forzar descarga de UI nueva si el SW tenía una versión vieja
-  const UI_VER = "75-book-galeria";
+  const UI_VER = "76-book-dos-botones";
   try {
     const fuerza = /[?&](v|refresh)=/i.test(location.search || "");
     if (fuerza || localStorage.getItem("faenas_ui_ver") !== UI_VER) {
