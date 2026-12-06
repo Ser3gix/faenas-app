@@ -2130,8 +2130,33 @@ function faenaIdSigueViva(id, vivos) {
   return vivos.has(s);
 }
 
+function gastosSinCopias(lista) {
+  const vistos = new Set();
+  const out = [];
+  for (const g of lista || []) {
+    const cant = parseFloat(g.cantidad);
+    const total = parseFloat(g.total);
+    const clave = [
+      String(g.descripcion || "").trim().toLowerCase(),
+      Number.isFinite(cant) ? cant : 0,
+      Number.isFinite(total) ? total.toFixed(2) : "0.00"
+    ].join("|");
+    if (vistos.has(clave)) continue;
+    vistos.add(clave);
+    out.push(g);
+  }
+  return out;
+}
+
+function limpiarGastosFaena(f) {
+  if (!f) return f;
+  if (Array.isArray(f.gastos)) f.gastos = gastosSinCopias(f.gastos);
+  if (Array.isArray(f.gastos_reales)) f.gastos_reales = gastosSinCopias(f.gastos_reales);
+  return f;
+}
+
 function aplicarFaenasServidor(lista) {
-  const activas = (Array.isArray(lista) ? lista : []).filter(f => Number(f.archivada) !== 1 && f.fase !== "terminada");
+  const activas = (Array.isArray(lista) ? lista : []).filter(f => Number(f.archivada) !== 1 && f.fase !== "terminada").map(limpiarGastosFaena);
   state.faenas = filtrarFaenasEliminadas(activas);
   incorporarFaenasPendientes();
   purgarRegistrosDeFaenasInactivas();
@@ -2206,14 +2231,6 @@ function aplicarColaPresupuestosLocal(ops) {
   }
 }
 
-// #region agent log
-function dbgSync(hypothesisId, location, message, data) {
-  const body = JSON.stringify({sessionId:"c268e0",runId:"pre",hypothesisId,location,message,data,timestamp:Date.now()});
-  fetch("http://127.0.0.1:7928/ingest/4fe546f9-0a1d-4c35-86d2-eaab492eb269",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"c268e0"},body}).catch(()=>{});
-  fetch((location.origin || "") + "/api/_dbg",{method:"POST",headers:{"Content-Type":"application/json"},body}).catch(()=>{});
-}
-// #endregion
-
 function aplicarRespuestaFaenas(d) {
   if (!d || !d.ok) return false;
   let ok = false;
@@ -2229,27 +2246,6 @@ function aplicarRespuestaFaenas(d) {
     (state.faenas || []).forEach(f => recalcularPresupuestoLocal(f));
     localStorage.setItem("faenas_cache", JSON.stringify(state.faenas));
   } catch (e) {}
-  // #region agent log
-  try {
-    const abierta = state.faenaActualId;
-    const conGastos = (state.faenas || []).filter(x => (x.gastos || []).length || (x.gastos_reales || []).length).slice(0, 6);
-    const conPres = (state.faenas || []).filter(x => (x.presupuesto || []).length).slice(0, 4);
-    dbgSync("A", "movil2.html:aplicarRespuestaFaenas", "gastos-tras-descarga", {
-      faena: abierta,
-      parcial: !!document.getElementById("m-presupuesto-parcial-mov")?.classList.contains("open"),
-      faenas: conGastos.map(f => ({
-        id: f.id,
-        n: (f.gastos || []).length,
-        reales: (f.gastos_reales || []).length,
-        tipos: (f.gastos || []).slice(0, 4).map(g => ({id: g.id, tipo: g.tipo, d: String(g.descripcion || "").slice(0, 20)}))
-      })),
-      pres: conPres.map(f => ({
-        id: f.id,
-        lineas: (f.presupuesto || []).slice(0, 4).map(p => ({id: p.id, tipo: p.tipo, d: String(p.descripcion || "").slice(0, 16)}))
-      }))
-    });
-  } catch (e) {}
-  // #endregion
   return ok;
 }
 
@@ -2943,6 +2939,7 @@ function abrirFaena(id, opts) {
   renderPanelFotos(f);
   renderPanelGastos(f);
   renderPanelTiempos(f);
+  refrescarGastosFaena(f);
   cargarAnotacionesFaena(f);
   cargarFotosFaena(f);
   const seccion = opts && typeof opts.seccion === "number" ? opts.seccion : null;
@@ -3930,9 +3927,9 @@ function eliminarCobroTempFaena(f, tempId, yaConfirmado) {
 function renderPanelPresupuesto(f) {
   recalcularPresupuestoLocal(f);
   const presupuesto = f.presupuesto || [];
-  const gastosReales = (f.gastos_reales && f.gastos_reales.length)
+  const gastosReales = gastosSinCopias((f.gastos_reales && f.gastos_reales.length)
     ? f.gastos_reales
-    : (f.gastos || []).filter(g => (g.tipo || "gasto") !== "presupuesto");
+    : (f.gastos || []).filter(g => (g.tipo || "gasto") !== "presupuesto"));
   const bloquesP = f.bloques || [];
   const totalPresupuesto = parseFloat(f.total_incluido) || 0;
   const totalGastos = gastosReales.reduce((s, g) => s + (parseFloat(g.total) || 0), 0);
@@ -4388,7 +4385,8 @@ async function recargarPresupuestoFaena(faenaId) {
     const d = await r.json();
     if (d.ok) {
       f.presupuesto = d.data?.presupuesto || [];
-      f.gastos_reales = d.data?.gastos || [];
+      f.gastos_reales = gastosSinCopias(d.data?.gastos || []);
+      f.gastos = f.gastos_reales;
       f.bloques = d.data?.bloques || [];
       f.total_incluido = d.data?.total_incluido;
       localStorage.setItem("faenas_cache", JSON.stringify(state.faenas));
@@ -5197,24 +5195,39 @@ async function eliminarFotoSincronizada(faenaId, idx) {
 // PANEL 4 — GASTOS / TICKETS
 // ═══════════════════════════════════════════════════════════
 
+async function refrescarGastosFaena(f) {
+  if (!f || !f.id || esIdFaenaTemporal(String(f.id))) return;
+  const fid = String(f.id);
+  try {
+    const r = await fetch(`${getServerUrl()}/faenas/${fid}/gastos`, { signal: faenasAbortTimeout(20000) });
+    const d = await r.json();
+    if (!d.ok || !Array.isArray(d.data)) return;
+    const cola = cargarCola();
+    const borrados = new Set((cola.gastos || []).filter(g => g.op === "delete" && String(g.faena_id) === fid).map(g => String(g.id)));
+    const remotos = d.data.filter(g => !borrados.has(String(g.id)) && (g.tipo || "gasto") !== "presupuesto");
+    const locales = (cola.gastos || []).filter(g => g.op === "create" && String(g.faena_id) === fid).map(g => ({
+      id: g.id, faena_id: fid, tipo: g.tipo || "gasto", descripcion: g.descripcion,
+      cantidad: g.cantidad, precio_unitario: g.precio_unitario,
+      total: (parseFloat(g.cantidad) || 1) * (parseFloat(g.precio_unitario) || 0)
+    }));
+    const lista = gastosSinCopias(remotos.concat(locales));
+    f.gastos = lista;
+    f.gastos_reales = lista;
+    try { localStorage.setItem("faenas_cache", JSON.stringify(state.faenas)); } catch (e) {}
+    if (String(state.faenaActualId) === fid) {
+      renderPanelGastos(f);
+      renderFaenas();
+    }
+  } catch (e) {}
+}
+
 function renderPanelGastos(f) {
   const faenaId = f.id || f._tempId;
-  // #region agent log
-  try {
-    const usaReales = !!(f.gastos_reales && f.gastos_reales.length);
-    const src = usaReales ? f.gastos_reales : (f.gastos || []);
-    dbgSync("B", "movil2.html:renderPanelGastos", "pinta-gastos", {
-      faena: faenaId,
-      usaReales,
-      tipos: src.slice(0, 8).map(g => ({id: g.id, tipo: g.tipo, d: String(g.descripcion || "").slice(0, 24)}))
-    });
-  } catch (e) {}
-  // #endregion
   const cola = cargarCola();
   const pendientesGastos = cola.gastos.filter(g => String(g.faena_id) === String(faenaId));
-  const gastos = (f.gastos_reales && f.gastos_reales.length)
+  const gastos = gastosSinCopias((f.gastos_reales && f.gastos_reales.length)
     ? f.gastos_reales
-    : (f.gastos || []).filter(g => (g.tipo || "gasto") !== "presupuesto");
+    : (f.gastos || []).filter(g => (g.tipo || "gasto") !== "presupuesto"));
   const total = gastos.reduce((s, g) => s + (parseFloat(g.total)||0), 0);
 
   const htmlGastos = gastos.length
@@ -5793,9 +5806,9 @@ function renderFaenas() {
     const id = f.id || f._tempId;
     const fase = faseDeFaena(f);
     const totalPresupuesto = totalPresupuestoVisibleFaena(f);
-    const gastosReales = (f.gastos_reales && f.gastos_reales.length)
+    const gastosReales = gastosSinCopias((f.gastos_reales && f.gastos_reales.length)
       ? f.gastos_reales
-      : (f.gastos || []).filter(g => (g.tipo || "gasto") !== "presupuesto");
+      : (f.gastos || []).filter(g => (g.tipo || "gasto") !== "presupuesto"));
     const pendAnot = cola.anotaciones.filter(a => String(a.faena_id) === String(id)).length;
     const pendFotos = cola.fotos.filter(x => String(x.faena_id) === String(id)).length;
     const pend = pendAnot + pendFotos;
@@ -8737,7 +8750,7 @@ function hidratarDesdeCache() {
   const clientes = leerJSONLocal("clientes_cache", []);
   const materiales = leerJSONLocal("materiales_cache", []);
   if (Array.isArray(faenas) && faenas.length) {
-    state.faenas = filtrarFaenasEliminadas(faenas.filter(f => Number(f.archivada) !== 1 && f.fase !== "terminada"));
+    state.faenas = filtrarFaenasEliminadas(faenas.filter(f => Number(f.archivada) !== 1 && f.fase !== "terminada")).map(limpiarGastosFaena);
   }
   if (Array.isArray(terminadas)) state.terminadas = filtrarFaenasEliminadas(terminadas);
   if (Array.isArray(clientes) && clientes.length) state.clientes = clientes;
@@ -8794,7 +8807,7 @@ async function recargarDatos() {
 
 async function init() {
   // Forzar descarga de UI nueva si el SW tenía una versión vieja
-  const UI_VER = "70-sync-al-cerrar";
+  const UI_VER = "71-gastos-sin-copias";
   try {
     const fuerza = /[?&](v|refresh)=/i.test(location.search || "");
     if (fuerza || localStorage.getItem("faenas_ui_ver") !== UI_VER) {
@@ -8871,6 +8884,7 @@ async function init() {
   actualizarPendientesInfo();
   if (contarPendientesCola() > 0) state._sesionSucia = true;
   actualizarIndicadorSesion();
+  actualizarEnSegundoPlano();
 }
 
 init();

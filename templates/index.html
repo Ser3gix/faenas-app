@@ -2801,13 +2801,6 @@ async function parsearRespuesta(r) {
 
 async function api(method, path, body) {
   try {
-    // #region agent log
-    if (/gasto|presupuesto/i.test(String(path || ""))) {
-      const payload = JSON.stringify({sessionId:"c268e0",runId:"pre",hypothesisId:"C",location:"index.html:api",message:_flushing?"gasto-enviado":"gasto-en-cola",data:{method,path:String(path).slice(0,80),tipo:body&&body.tipo,desc:String((body&&body.descripcion)||"").slice(0,24),flushing:!!_flushing},timestamp:Date.now()});
-      fetch("http://127.0.0.1:7928/ingest/4fe546f9-0a1d-4c35-86d2-eaab492eb269",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"c268e0"},body:payload}).catch(()=>{});
-      fetch((location.origin||"")+"/api/_dbg",{method:"POST",headers:{"Content-Type":"application/json"},body:payload}).catch(()=>{});
-    }
-    // #endregion
     if (!_flushing && !_apiInmediato && pathEscrituraDiferida(method, path)) {
       let mDel;
       // Editar línea temporal: actualizar el POST pendiente (como móvil)

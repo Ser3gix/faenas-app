@@ -120,69 +120,6 @@ def after_request(response):
     return response
 
 
-# #region agent log
-_DBG_LOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cursor", "debug-c268e0.log")
-
-
-def _dbg_escribir(rec):
-    try:
-        os.makedirs(os.path.dirname(_DBG_LOG_PATH), exist_ok=True)
-        with open(_DBG_LOG_PATH, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    except Exception:
-        pass
-
-
-def _dbg_cuerpo_corto():
-    datos = request.get_json(silent=True) or {}
-    if not isinstance(datos, dict):
-        return {}
-    ops = datos.get("operaciones")
-    return {
-        "tipo": datos.get("tipo"),
-        "desc": str(datos.get("descripcion") or "")[:24],
-        "op": datos.get("op"),
-        "nops": len(ops) if isinstance(ops, list) else None,
-    }
-
-
-@app.before_request
-def _dbg_sync_begin():
-    path = request.path or ""
-    method = request.method or ""
-    if method == "OPTIONS" or path.startswith("/api/_dbg"):
-        return
-    if not (
-        path.startswith("/api/sync")
-        or "/gasto" in path
-        or "presupuesto" in path
-        or (method in ("POST", "PUT", "DELETE") and path.startswith("/api/faenas"))
-    ):
-        return
-    _dbg_escribir({
-        "sessionId": "c268e0",
-        "runId": "pre",
-        "hypothesisId": "C",
-        "location": "server2.py:before_request",
-        "message": "api-begin",
-        "data": {"m": method, "p": path[:120], **_dbg_cuerpo_corto()},
-        "timestamp": int(time.time() * 1000),
-    })
-
-
-@app.route("/api/_dbg", methods=["POST", "OPTIONS"])
-def api_dbg_sync():
-    if request.method == "OPTIONS":
-        return ("", 204)
-    body = request.get_json(silent=True) or {}
-    if isinstance(body, dict):
-        body.setdefault("sessionId", "c268e0")
-        body.setdefault("timestamp", int(time.time() * 1000))
-        _dbg_escribir(body)
-    return jsonify({"ok": True})
-# #endregion
-
-
 @app.errorhandler(413)
 def archivo_demasiado_grande(_e):
     return jsonify({"ok": False, "error": "La foto es demasiado grande (máx. 25 MB)"}), 413
@@ -6608,32 +6545,6 @@ def sync_datos():
     except Exception:
         terminadas = []
     conn.close()
-    # #region agent log
-    try:
-        _dbg_escribir({
-            "sessionId": "c268e0",
-            "runId": "pre",
-            "hypothesisId": "A",
-            "location": "server2.py:sync_datos",
-            "message": "payload-gastos",
-            "data": {
-                "faenas": [
-                    {
-                        "id": f.get("id"),
-                        "ng": len(f.get("gastos") or []),
-                        "np": len(f.get("presupuesto") or []),
-                        "gt": [(g.get("id"), g.get("tipo")) for g in (f.get("gastos") or [])[:4]],
-                        "pt": [(p.get("id"), p.get("tipo")) for p in (f.get("presupuesto") or [])[:4]],
-                    }
-                    for f in resultado
-                    if (f.get("gastos") or f.get("presupuesto"))
-                ][:8]
-            },
-            "timestamp": int(time.time() * 1000),
-        })
-    except Exception:
-        pass
-    # #endregion
     return jsonify({"ok": True, "data": resultado, "terminadas": terminadas})
 
 @app.route("/api/sync/anotaciones", methods=["POST"])
