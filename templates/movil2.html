@@ -1616,7 +1616,7 @@ textarea { resize: vertical; min-height: 80px; }
       <div id="ticket-cruzar-notas" style="display:none" aria-hidden="true"></div>
       <textarea id="ticket-json-movil" style="display:none"></textarea>
       <div class="ticket-paso3-sticky">
-        <button class="btn btn-p" type="button" onclick="cargarJsonTicketMovil()">✓ Guardar</button>
+        <button class="btn btn-p" type="button" onclick="cargarJsonTicketMovil(this)">✓ Guardar</button>
         <button class="btn btn-d" type="button" onclick="borrarResultadosTicketMovil()">Borrar resultados</button>
       </div>
     </div>
@@ -1693,7 +1693,7 @@ textarea { resize: vertical; min-height: 80px; }
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn btn-p" onclick="enviarConsultaIA()">Enviar</button>
       <button class="btn btn-s" onclick="cerrarConversacionJimmi()">Cerrar</button>
-      <button class="btn btn-g" onclick="confirmarCorrectoJimmi()">Correcto</button>
+      <button class="btn btn-g" onclick="confirmarCorrectoJimmi(this)">Correcto</button>
     </div>
   </div>
 
@@ -1837,7 +1837,7 @@ textarea { resize: vertical; min-height: 80px; }
     <div class="field"><label>Dirección de la obra</label><input id="nf-dir" placeholder="Calle, número, ciudad..."></div>
     <div class="field"><label>Tipo de trabajo</label><input id="nf-tipo" placeholder="Cocina, armario, estantería..."></div>
     <div class="field"><label>Importe estimado (€)</label><input id="nf-importe" type="number" placeholder="0.00" step="0.01"></div>
-    <button class="btn btn-p" onclick="crearFaena()">💾 Crear faena</button>
+    <button class="btn btn-p" onclick="crearFaena(this)">💾 Crear faena</button>
     <button class="btn btn-s" onclick="cerrarModal('m-nueva-faena')">Cancelar</button>
   </div>
 </div>
@@ -1851,7 +1851,7 @@ textarea { resize: vertical; min-height: 80px; }
     <div class="field"><label>Teléfono</label><input id="ef-tel" type="tel" placeholder="600 000 000"></div>
     <div class="field"><label>Dirección</label><input id="ef-dir"></div>
     <div class="field"><label>Tipo de trabajo *</label><input id="ef-tipo"></div>
-    <button class="btn btn-p" onclick="guardarEditarFaena()">💾 Guardar</button>
+    <button class="btn btn-p" onclick="guardarEditarFaena(this)">💾 Guardar</button>
     <button class="btn btn-s" onclick="cerrarModal('m-editar-faena')">Cancelar</button>
   </div>
 </div>
@@ -1871,7 +1871,7 @@ textarea { resize: vertical; min-height: 80px; }
       </select>
     </div>
     <div class="field"><label>Contenido</label><textarea id="anot-contenido" rows="5" placeholder="Escribe aquí..."></textarea></div>
-    <button class="btn btn-p" onclick="guardarAnotacion()">💾 Guardar</button>
+    <button class="btn btn-p" onclick="guardarAnotacion(this)">💾 Guardar</button>
     <button class="btn btn-s" onclick="cerrarModal('m-anotacion')">Cancelar</button>
   </div>
 </div>
@@ -1883,7 +1883,7 @@ textarea { resize: vertical; min-height: 80px; }
     <input type="hidden" id="precio-mat-id">
     <div class="field"><label>Proveedor</label><input id="precio-prov" placeholder="Nombre del proveedor"></div>
     <div class="field"><label>Precio unitario (€)</label><input id="precio-val" type="number" step="0.01" placeholder="0.00"></div>
-    <button class="btn btn-p" onclick="guardarPrecio()">💾 Guardar</button>
+    <button class="btn btn-p" onclick="guardarPrecio(this)">💾 Guardar</button>
     <button class="btn btn-s" onclick="cerrarModal('m-precio')">Cancelar</button>
   </div>
 </div>
@@ -1897,7 +1897,7 @@ textarea { resize: vertical; min-height: 80px; }
     <div class="field"><label>Unidad</label><input id="material-editar-unidad"></div>
     <div class="field"><label>Definición</label><textarea id="material-editar-definicion" rows="3"></textarea></div>
     <div id="material-editar-precios" style="font-size:0.84rem;margin-bottom:12px"></div>
-    <button class="btn btn-p" onclick="guardarMaterialEditado()">✓ Guardar cambios</button>
+    <button class="btn btn-p" onclick="guardarMaterialEditado(this)">✓ Guardar cambios</button>
     <button class="btn btn-d" onclick="eliminarMaterialDesdeModal()">🗑️ Eliminar material</button>
     <button class="btn btn-s" onclick="cerrarModal('m-material')">Cancelar</button>
   </div>
@@ -1952,7 +1952,7 @@ textarea { resize: vertical; min-height: 80px; }
     <div class="field"><label>Tipo</label><input id="gasto-tipo" placeholder="mano de obra, material..." value="presupuesto"></div>
     <div class="field"><label>Cantidad</label><input id="gasto-cant" type="number" step="0.01" value="1"></div>
     <div class="field"><label>Importe estimado a cobrar (€)</label><input id="gasto-precio" type="number" step="0.01" placeholder="0.00"></div>
-    <button class="btn btn-p" onclick="guardarGastoPresupuesto()">💾 Guardar importe estimado</button>
+    <button class="btn btn-p" onclick="guardarGastoPresupuesto(this)">💾 Guardar importe estimado</button>
     <button class="btn btn-s" onclick="cerrarModal('m-gasto-presupuesto')">Cancelar</button>
   </div>
 </div>
@@ -1977,7 +1977,7 @@ textarea { resize: vertical; min-height: 80px; }
     <div class="field"><label>Tipo</label><input id="gasto-fab-tipo" placeholder="material, mano de obra..." value="gasto"></div>
     <div class="field"><label>Cantidad</label><input id="gasto-fab-cant" type="number" step="0.01" value="1"></div>
     <div class="field"><label>Precio unitario (€)</label><input id="gasto-fab-precio" type="number" step="0.01" placeholder="0.00"></div>
-    <button class="btn btn-p" onclick="guardarGastoFabricacion()">💾 Guardar gasto</button>
+    <button class="btn btn-p" onclick="guardarGastoFabricacion(this)">💾 Guardar gasto</button>
     <button class="btn btn-d" id="gasto-fab-eliminar" onclick="eliminarGastoFabricacionDesdeModal()" style="display:none">🗑️ Eliminar gasto</button>
     <button class="btn btn-s" onclick="cerrarModal('m-gasto-fabricacion')">Cancelar</button>
   </div>
@@ -1988,7 +1988,7 @@ textarea { resize: vertical; min-height: 80px; }
   <div class="modal-box">
     <div class="form-title">¿Terminar y subir cambios?</div>
     <p style="font-size:0.9rem;color:#555;margin-bottom:14px;line-height:1.45">Todos los cambios de esta sesión (presupuestos, faenas, gastos, fotos…) están solo en el móvil hasta que pulses Actualizar.</p>
-    <button class="btn btn-p" onclick="aceptarSalidaSync()">Actualizar y sincronizar</button>
+    <button class="btn btn-p" onclick="aceptarSalidaSync(this)">Actualizar y sincronizar</button>
     <button class="btn btn-s" onclick="rechazarSalidaSync()">Descartar cambios</button>
     <button class="btn btn-s" onclick="cerrarModalSalidaSync()">Seguir editando</button>
   </div>
@@ -2018,8 +2018,8 @@ textarea { resize: vertical; min-height: 80px; }
     <div style="padding:12px 14px">
       <div class="field"><label>Faena (si va a una faena)</label><select id="foto-destino-faena"></select></div>
       <div style="display:flex;gap:8px;margin-top:10px">
-        <button class="btn btn-p" onclick="confirmarDestinoFoto('faena')">Faena</button>
-        <button class="btn btn-s" onclick="confirmarDestinoFoto('book')">Book</button>
+        <button class="btn btn-p" onclick="confirmarDestinoFoto('faena', this)">Faena</button>
+        <button class="btn btn-s" onclick="confirmarDestinoFoto('book', this)">Book</button>
       </div>
     </div>
   </div>
@@ -2685,7 +2685,29 @@ function pintarChatJimmi() {
   box.scrollTop = box.scrollHeight;
 }
 
-async function aceptarPropuestaJimmi(msgIdx, artIdx) {
+const _accionVuelo = new Set();
+const _accionHasta = {};
+function empezarAccion(clave, btn, texto) {
+  const ahora = Date.now();
+  if (_accionVuelo.has(clave) || (_accionHasta[clave] && ahora < _accionHasta[clave])) return false;
+  _accionVuelo.add(clave);
+  if (btn && btn.tagName === "BUTTON") {
+    btn.disabled = true;
+    if (!btn.dataset.textoPrev) btn.dataset.textoPrev = btn.textContent;
+    btn.textContent = texto || "Guardando…";
+  }
+  return true;
+}
+function terminarAccion(clave, btn) {
+  _accionVuelo.delete(clave);
+  _accionHasta[clave] = Date.now() + 900;
+  if (btn && btn.tagName === "BUTTON") {
+    btn.disabled = false;
+    if (btn.dataset.textoPrev) btn.textContent = btn.dataset.textoPrev;
+  }
+}
+
+async function aceptarPropuestaJimmi(msgIdx, artIdx, btn) {
   const hist = window._jimmiHistorial || [];
   const msg = hist[msgIdx];
   const art = msg && Array.isArray(msg.propuestas) ? msg.propuestas[artIdx] : null;
@@ -2693,6 +2715,7 @@ async function aceptarPropuestaJimmi(msgIdx, artIdx) {
     toast("No hay propuesta para aplicar", true);
     return;
   }
+  if (!empezarAccion("jimmi-" + msgIdx + "-" + artIdx, btn, "Aplicando…")) return;
   const tipoGest = String(art.tipo || "").toLowerCase();
   if (["anotacion", "gasto", "cobro", "presupuesto", "material"].includes(tipoGest)) {
     try {
@@ -2710,10 +2733,14 @@ async function aceptarPropuestaJimmi(msgIdx, artIdx) {
       try { await cargarDatosIniciales(true, true); refrescarPantallaActual(); } catch (eR) {}
     } catch (e) {
       toast(e.message || "Error al aplicar", true);
+      terminarAccion("jimmi-" + msgIdx + "-" + artIdx, btn, false);
+      return;
     }
+    terminarAccion("jimmi-" + msgIdx + "-" + artIdx, btn, true);
     return;
   }
   if (!String(art.nombre || "").trim()) {
+    terminarAccion("jimmi-" + msgIdx + "-" + artIdx, btn, false);
     toast("No hay producto para guardar", true);
     return;
   }
@@ -2742,7 +2769,10 @@ async function aceptarPropuestaJimmi(msgIdx, artIdx) {
     try { await sincronizar(true); } catch (eSync) {}
   } catch (e) {
     toast(e.message || "Error al guardar", true);
+    terminarAccion("jimmi-" + msgIdx + "-" + artIdx, btn, false);
+    return;
   }
+  terminarAccion("jimmi-" + msgIdx + "-" + artIdx, btn, true);
 }
 
 document.addEventListener("click", (e) => {
@@ -2753,7 +2783,7 @@ document.addEventListener("click", (e) => {
   const msgIdx = Number(partes[0]);
   const artIdx = Number(partes[1]);
   if (!Number.isFinite(msgIdx) || !Number.isFinite(artIdx)) return;
-  aceptarPropuestaJimmi(msgIdx, artIdx);
+  aceptarPropuestaJimmi(msgIdx, artIdx, btn);
 });
 
 function codigoFaenaSeguro(faena) {
@@ -4259,7 +4289,7 @@ async function usarMaterialEnPresupuestoMovil(nombre, precio) {
   await guardarGastoPresupuesto();
 }
 
-async function guardarGastoPresupuesto() {
+async function guardarGastoPresupuesto(btn) {
   const faenaId = document.getElementById("gasto-faena-id").value;
   const gastoId = document.getElementById("gasto-id").value;
   const descripcion = document.getElementById("gasto-desc").value.trim();
@@ -4273,6 +4303,8 @@ async function guardarGastoPresupuesto() {
   const f = (state.faenas || []).find(x => String(x.id || x._tempId) === String(faenaId))
     || (state.terminadas || []).find(x => String(x.id || x._tempId) === String(faenaId));
   if (!f) { toast("Faena no encontrada", true); return; }
+  if (!empezarAccion("presupuesto", btn)) return;
+  try {
   asegurarPresupuestoLista(f);
   let bloque;
   if (state.presupuestoParcial) {
@@ -4327,6 +4359,9 @@ async function guardarGastoPresupuesto() {
   if (!seguirParcial) cerrarPresupuestoParcialMovil();
   else if (state.presupuestoParcial) renderPresupuestoParcialMovil();
   toast(gastoId ? "Línea guardada (pendiente de sincronizar)" : "Línea añadida (pendiente de sincronizar)");
+  } finally {
+    terminarAccion("presupuesto", btn, true);
+  }
 }
 
 async function eliminarGastoPresupuesto(faenaId, gastoId, idx) {
@@ -5058,12 +5093,14 @@ function cerrarDestinoFoto() {
   document.getElementById("foto-destino-overlay")?.classList.remove("open");
 }
 
-async function confirmarDestinoFoto(tipo) {
+async function confirmarDestinoFoto(tipo, btn) {
   const fotos = window._fotosDestinoPendientes || [];
   if (!fotos.length) { cerrarDestinoFoto(); return; }
+  if (!empezarAccion("destino-foto", btn, "Guardando…")) return;
+  try {
   if (tipo === "faena") {
     const faenaId = document.getElementById("foto-destino-faena")?.value;
-    if (!faenaId) { toast("Elige una faena", true); return; }
+    if (!faenaId) { terminarAccion("destino-foto", btn); toast("Elige una faena", true); return; }
     fotoFaenaId = faenaId;
     const cola = cargarCola();
     for (const foto of fotos) {
@@ -5088,6 +5125,9 @@ async function confirmarDestinoFoto(tipo) {
   }
   window._fotosDestinoPendientes = [];
   cerrarDestinoFoto();
+  } finally {
+    terminarAccion("destino-foto", btn);
+  }
 }
 
 async function subirFotoAlServidor(faenaId, nombre, data) {
@@ -5257,7 +5297,7 @@ function renderPanelGastos(f) {
     <div id="gasto-ia-estado-${faenaId}" style="display:none;margin-bottom:10px;font-size:0.85rem;text-align:center;padding:6px 0"></div>
     <div id="gasto-ia-box-${faenaId}" style="display:none;margin-bottom:16px">
       <div id="gasto-ia-tabla-${faenaId}"></div>
-      <button class="btn btn-p" style="margin-top:8px" onclick="guardarGastoIA('${faenaId}')">✓ Guardar en gastos</button>
+      <button class="btn btn-p" style="margin-top:8px" onclick="guardarGastoIA('${faenaId}', this)">✓ Guardar en gastos</button>
     </div>
 
     <div class="section-sep" style="margin-top:10px">
@@ -5421,10 +5461,11 @@ function seleccionarDocumentoGastoIA(faenaId) {
   input.click();
 }
 
-async function guardarGastoIA(faenaId) {
+async function guardarGastoIA(faenaId, btn) {
   const datos = _leerTablaAnalisisTicket(`gasto-ia-tabla-${faenaId}`, gastoIaDatos[faenaId]);
   const articulos = datos ? (datos.articulos || []) : [];
   if (!articulos.length) { toast("No hay artículos para guardar", true); return; }
+  if (!empezarAccion("gasto-ia-" + faenaId, btn)) return;
   try {
     const r = await fetch(`${getServerUrl()}/ia/guardar-json`, {
       method: "POST",
@@ -5445,8 +5486,10 @@ async function guardarGastoIA(faenaId) {
     if (f) renderPanelGastos(f);
     renderFaenas();
     toast(`✓ Guardado: ${resumen.gastos_creados || 0} gastos, ${resumen.materiales_creados || 0} materiales nuevos`);
+    terminarAccion("gasto-ia-" + faenaId, btn, true);
   } catch (e) {
     toast(e.message || "Error al guardar en nube", true);
+    terminarAccion("gasto-ia-" + faenaId, btn, false);
   }
 }
 
@@ -5474,7 +5517,7 @@ function abrirGastoFabricacion(faenaId, gastoId = "") {
   abrirModal("m-gasto-fabricacion");
 }
 
-async function guardarGastoFabricacion() {
+async function guardarGastoFabricacion(btn) {
   const faenaId = document.getElementById("gasto-fab-faena-id").value;
   const gastoId = document.getElementById("gasto-fab-id").value;
   const descripcion = document.getElementById("gasto-fab-desc").value.trim();
@@ -5482,6 +5525,7 @@ async function guardarGastoFabricacion() {
   const cantidad = parseFloat(document.getElementById("gasto-fab-cant").value) || 1;
   const precio_unitario = parseFloat(document.getElementById("gasto-fab-precio").value) || 0;
   if (!descripcion) { toast("El gasto es obligatorio", true); return; }
+  if (!empezarAccion("gasto-fab", btn)) return;
   const body = { descripcion, tipo, cantidad, precio_unitario };
 
   if (gastoId && String(gastoId).startsWith("temp_")) {
@@ -5501,6 +5545,7 @@ async function guardarGastoFabricacion() {
     renderFaenas();
     cerrarModal("m-gasto-fabricacion");
     toast("✓ Gasto actualizado (pendiente de sincronizar)");
+    terminarAccion("gasto-fab", btn, true);
     return;
   }
 
@@ -5530,6 +5575,7 @@ async function guardarGastoFabricacion() {
   renderFaenas();
   cerrarModal("m-gasto-fabricacion");
   toast("✓ Gasto guardado en el móvil");
+  terminarAccion("gasto-fab", btn, true);
 }
 
 async function eliminarGastoFabricacion(faenaId, gastoId) {
@@ -5966,7 +6012,7 @@ function actualizarDatosClienteSeleccionado() {
   if (dirInput) dirInput.value = cliente.direccion || "";
 }
 
-async function crearFaena() {
+async function crearFaena(btn) {
   const clienteSel = document.getElementById("nf-cliente-sel").value;
   const esNuevo = clienteSel === "__nuevo__";
   let clienteId = null, clienteNombre = "";
@@ -5976,6 +6022,7 @@ async function crearFaena() {
   let intermediarioId = 0;
   let intermediarioNombre = "Cliente directo";
   const cola = cargarCola();
+  let nuevoCliente = null;
   if (esNuevo) {
     const nombre = document.getElementById("nc-nombre").value.trim();
     if (!nombre) { toast("El nombre del cliente es obligatorio", true); return; }
@@ -5983,9 +6030,7 @@ async function crearFaena() {
     const telefono = document.getElementById("nc-tel").value.trim();
     const direccion = document.getElementById("nc-dir").value.trim();
     const email = document.getElementById("nc-email").value.trim();
-    cola.clientes.push({ _tempId: tempId, nombre, telefono, direccion, email, intermediario_id: 0 });
-    state.clientes.push({ id: tempId, _tempId: tempId, nombre, telefono, direccion, email, intermediario_id: 0 });
-    localStorage.setItem("clientes_cache", JSON.stringify(state.clientes));
+    nuevoCliente = { _tempId: tempId, nombre, telefono, direccion, email, intermediario_id: 0 };
     clienteId = tempId;
     clienteNombre = nombre;
     clienteTel = telefono;
@@ -6005,6 +6050,12 @@ async function crearFaena() {
   }
   const tipo = document.getElementById("nf-tipo").value.trim();
   if (!tipo) { toast("El tipo de trabajo es obligatorio", true); return; }
+  if (!empezarAccion("crear-faena", btn)) return;
+  if (nuevoCliente) {
+    cola.clientes.push(nuevoCliente);
+    state.clientes.push({ id: nuevoCliente._tempId, ...nuevoCliente });
+    localStorage.setItem("clientes_cache", JSON.stringify(state.clientes));
+  }
   const tel = document.getElementById("nf-tel").value.trim() || clienteTel;
   const dir = document.getElementById("nf-dir").value.trim() || clienteDir;
   const ahora = new Date();
@@ -6035,6 +6086,7 @@ async function crearFaena() {
   ["nf-tel","nf-dir","nf-tipo","nf-importe","nc-nombre","nc-tel","nc-dir","nc-email"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
   document.getElementById("nf-cliente-sel").value = "";
   document.getElementById("nuevo-cliente-form").style.display = "none";
+  terminarAccion("crear-faena", btn);
 }
 
 function abrirEditarFaena(id) {
@@ -6049,7 +6101,7 @@ function abrirEditarFaena(id) {
   abrirModal("m-editar-faena");
 }
 
-async function guardarEditarFaena() {
+async function guardarEditarFaena(btn) {
   const id = document.getElementById("ef-id").value;
   const faena = state.faenas.find(f => String(f.id || f._tempId) === String(id))
     || (state.terminadas || []).find(f => String(f.id || f._tempId) === String(id));
@@ -6062,6 +6114,7 @@ async function guardarEditarFaena() {
     fecha_inicio: faena.fecha_inicio || ""
   };
   if (!datos.tipo_trabajo) { toast("El tipo de trabajo es obligatorio", true); return; }
+  if (!empezarAccion("editar-faena", btn)) return;
 
   const aplicar = () => {
     faena.telefono = datos.telefono;
@@ -6095,6 +6148,7 @@ async function guardarEditarFaena() {
     if (en) { en.telefono = datos.telefono; en.direccion = datos.direccion; en.tipo_trabajo = datos.tipo_trabajo; en.importe = datos.importe; }
     guardarCola(cola);
     aplicar();
+    terminarAccion("editar-faena", btn);
     return;
   }
 
@@ -6106,6 +6160,7 @@ async function guardarEditarFaena() {
   if (idx >= 0) cola.faenasEditar[idx] = entry; else cola.faenasEditar.push(entry);
   guardarCola(cola);
   aplicar();
+  terminarAccion("editar-faena", btn);
 }
 
 function opcionesFaenasHtml() {
@@ -6168,12 +6223,13 @@ async function eliminarAnotacionMovil(id, faenaId) {
   _refrescarDocumentos(faenaId);
 }
 
-async function guardarAnotacion() {
+async function guardarAnotacion(btn) {
   const faenaId = document.getElementById("anot-faena-id").value;
   const editId  = document.getElementById("anot-edit-id").value;
   const tipo    = document.getElementById("anot-tipo").value;
   const contenido = document.getElementById("anot-contenido").value.trim();
   if (!contenido) { toast("Escribe algo antes de guardar", true); return; }
+  if (!empezarAccion("anotacion", btn)) return;
 
   if (editId) {
     const esPend = String(editId).startsWith("temp_");
@@ -6185,7 +6241,7 @@ async function guardarAnotacion() {
       const faena = state.faenas.find(f => String(f.id || f._tempId) === String(faenaId));
       if (faena?.anotaciones) { const a = faena.anotaciones.find(a => String(a.id || a._tempId) === String(editId)); if (a) { a.tipo = tipo; a.contenido = contenido; } localStorage.setItem("faenas_cache", JSON.stringify(state.faenas)); }
       toast("Anotación guardada en el móvil");
-      cerrarModal("m-anotacion"); _refrescarDocumentos(faenaId); return;
+      cerrarModal("m-anotacion"); _refrescarDocumentos(faenaId); terminarAccion("anotacion", btn); return;
     }
     const cola = cargarCola();
     if (!cola.anotacionesEditar) cola.anotacionesEditar = [];
@@ -6196,7 +6252,7 @@ async function guardarAnotacion() {
     const faena = state.faenas.find(f => String(f.id || f._tempId) === String(faenaId));
     if (faena?.anotaciones) { const a = faena.anotaciones.find(x => String(x.id) === String(editId)); if (a) { a.tipo = tipo; a.contenido = contenido; } localStorage.setItem("faenas_cache", JSON.stringify(state.faenas)); }
     toast("Anotación guardada en el móvil");
-    cerrarModal("m-anotacion"); _refrescarDocumentos(faenaId); return;
+    cerrarModal("m-anotacion"); _refrescarDocumentos(faenaId); terminarAccion("anotacion", btn); return;
   }
 
   // Nueva anotación: siempre cola local + sync fondo (así se ve Pendiente/Subiendo)
@@ -6210,6 +6266,7 @@ async function guardarAnotacion() {
   toast("Anotación guardada en el móvil");
   cerrarModal("m-anotacion");
   _refrescarDocumentos(faenaId);
+  terminarAccion("anotacion", btn);
 }
 
 function _refrescarDocumentos(faenaId) {
@@ -6277,7 +6334,7 @@ function renderMateriales() {
     abrirModal("m-material");
   }
 
-  async function guardarMaterialEditado() {
+  async function guardarMaterialEditado(btn) {
     const id = document.getElementById("material-editar-id").value;
     const payload = {
       nombre: document.getElementById("material-editar-nombre").value.trim(),
@@ -6286,6 +6343,7 @@ function renderMateriales() {
       definicion: document.getElementById("material-editar-definicion").value.trim()
     };
     if (!payload.nombre) { toast("El nombre es obligatorio", true); return; }
+    if (!empezarAccion("material-edit", btn)) return;
     const preciosEditados = Array.from(document.querySelectorAll("#material-editar-precios tbody tr")).map((tr, i) => ({
       proveedor: (tr.querySelector(`[data-precio-proveedor="${i}"]`)?.value || "").trim(),
       precio_unitario: Number(tr.querySelector(`[data-precio-valor="${i}"]`)?.value || 0)
@@ -6303,6 +6361,7 @@ function renderMateriales() {
     cerrarModal("m-material");
     renderMateriales();
     toast("✓ Material guardado en el móvil");
+    terminarAccion("material-edit", btn);
   }
 
   async function eliminarMaterialDesdeModal() {
@@ -6380,11 +6439,12 @@ function abrirPrecio(matId) {
   abrirModal("m-precio");
 }
 
-async function guardarPrecio() {
+async function guardarPrecio(btn) {
   const id = document.getElementById("precio-mat-id").value;
   const proveedor = document.getElementById("precio-prov").value.trim();
   const precio = parseFloat(document.getElementById("precio-val").value);
   if (!proveedor || !precio || isNaN(precio)) { toast("Completa proveedor y precio", true); return; }
+  if (!empezarAccion("precio", btn)) return;
   const m = state.materiales.find(x => String(x.id) === String(id));
   if (m) {
     m.precios = m.precios || [];
@@ -6398,6 +6458,7 @@ async function guardarPrecio() {
   toast("✓ Precio guardado en el móvil");
   cerrarModal("m-precio");
   renderMateriales();
+  terminarAccion("precio", btn, true);
 }
 
 async function cargarMateriales() {
@@ -7321,7 +7382,7 @@ function actualizarDestinoTicket() {
   if (tabla) _pintarListaAnalisisTicket(tabla);
 }
 
-async function cargarJsonTicketMovil() {
+async function cargarJsonTicketMovil(btn) {
   const datos = _leerTablaAnalisisTicket();
   if (!datos) { toast("No hay análisis para guardar", true); return; }
   const articulos = (datos.articulos || []).map(a => {
@@ -7341,6 +7402,7 @@ async function cargarJsonTicketMovil() {
   }
   datos.articulos = articulos;
   const algunoFaena = articulos.some(a => a.faena_id && a.faena_id !== "materiales");
+  if (!empezarAccion("ticket-guardar", btn)) return;
   try {
     const r = await fetch(`${getServerUrl()}/secretario/aplicar`, {
       method: "POST",
@@ -7356,8 +7418,10 @@ async function cargarJsonTicketMovil() {
     const resumen = d.data || {};
     toast(`Guardado: ${resumen.gastos_creados || 0} en faenas, ${resumen.materiales_creados || 0} materiales nuevos, ${resumen.precios_actualizados || 0} precios`);
     cancelarTicket(false);
+    terminarAccion("ticket-guardar", btn);
   } catch (e) {
     toast(e.message || "Error al guardar", true);
+    terminarAccion("ticket-guardar", btn);
   }
 }
 
@@ -7585,10 +7649,11 @@ function ultimaRespuestaJimmi() {
   return "";
 }
 
-async function confirmarCorrectoJimmi() {
+async function confirmarCorrectoJimmi(btn) {
   const pregunta = ultimaPreguntaJimmi();
   const respuesta = ultimaRespuestaJimmi();
   if (!respuesta) { toast("No hay nada que confirmar", true); return; }
+  if (!empezarAccion("jimmi-correcto", btn, "Guardando…")) return;
   const modo = modoJimmiActual();
   const nota = pregunta
     ? `[correccion][${modo}] Pregunta: ${pregunta} | Respuesta correcta: ${respuesta}`
@@ -7601,10 +7666,12 @@ async function confirmarCorrectoJimmi() {
       signal: faenasAbortTimeout(15000)
     });
     const data = await r.json();
-    if (!data.ok) { toast(data.error || "No se pudo guardar", true); return; }
+    if (!data.ok) { toast(data.error || "No se pudo guardar", true); terminarAccion("jimmi-correcto", btn); return; }
     toast("Jimmi lo tendrá en cuenta");
+    terminarAccion("jimmi-correcto", btn);
   } catch (e) {
     toast("No se pudo guardar", true);
+    terminarAccion("jimmi-correcto", btn);
   }
 }
 
@@ -7879,6 +7946,7 @@ async function resolverDatosFotoCola(foto) {
 
 let _syncFondoTimer = null;
 let _syncFondoEnCurso = false;
+let _sincronizarEnCurso = false;
 let _syncFondoUltimoError = "";
 
 function actualizarIndicadorSyncEstado(modo) {
@@ -8080,7 +8148,8 @@ function cerrarModalSalidaSync() {
   _modalSalidaAbierto = false;
 }
 
-async function aceptarSalidaSync() {
+async function aceptarSalidaSync(btn) {
+  if (!empezarAccion("sync-salida", btn, "Actualizando…")) return;
   cerrarModalSalidaSync();
   _salidaTrasSync = true;
   toast("Subiendo cambios a la nube…");
@@ -8090,6 +8159,7 @@ async function aceptarSalidaSync() {
       _salidaTrasSync = false;
       toast("No se pudo actualizar la nube. Los cambios siguen en el móvil", true);
       actualizarIndicadorSesion();
+      terminarAccion("sync-salida", btn);
       return;
     }
     const quedan = contarPendientesCola();
@@ -8097,10 +8167,12 @@ async function aceptarSalidaSync() {
     if (!quedan) guardarSnapshotSesion();
     actualizarIndicadorSesion();
     _salidaTrasSync = false;
+    terminarAccion("sync-salida", btn);
   } catch (e) {
     _salidaTrasSync = false;
     toast("No se pudo actualizar la nube. Los cambios siguen en el móvil", true);
     actualizarIndicadorSesion();
+    terminarAccion("sync-salida", btn);
   }
 }
 
@@ -8142,6 +8214,8 @@ function limpiarCacheLocal() {
 }
 
 async function sincronizar(opts) {
+  if (_sincronizarEnCurso) return null;
+  _sincronizarEnCurso = true;
   const fondo = !!(opts && opts.fondo);
   const btn = document.getElementById("btn-sync");
   const estado = document.getElementById("sync-estado") || { textContent: "", className: "" };
@@ -8629,6 +8703,7 @@ async function sincronizar(opts) {
     toast("Error: " + e.message, true);
     return false;
   } finally {
+    _sincronizarEnCurso = false;
     if (!fondo) {
       state._syncEnCurso = false;
       if (btn) { btn.innerHTML = "⟳ &nbsp; Sincronizar ahora"; btn.disabled = false; }
@@ -8807,7 +8882,7 @@ async function recargarDatos() {
 
 async function init() {
   // Forzar descarga de UI nueva si el SW tenía una versión vieja
-  const UI_VER = "71-gastos-sin-copias";
+  const UI_VER = "72-accion-una-vez";
   try {
     const fuerza = /[?&](v|refresh)=/i.test(location.search || "");
     if (fuerza || localStorage.getItem("faenas_ui_ver") !== UI_VER) {
