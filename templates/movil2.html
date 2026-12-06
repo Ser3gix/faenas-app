@@ -1914,7 +1914,7 @@ textarea { resize: vertical; min-height: 80px; }
     <div class="field"><label>Cantidad</label><input type="number" inputmode="decimal" step="0.01" id="ticket-art-cantidad"></div>
     <div class="field"><label>P. unitario</label><input type="number" inputmode="decimal" step="0.01" id="ticket-art-precio"></div>
     <div class="field"><label>Total</label><input type="number" inputmode="decimal" step="0.01" id="ticket-art-total"></div>
-    <div class="field"><label>Categoría</label><input id="ticket-art-categoria" autocomplete="off"></div>
+    <div class="field"><label>Categoría</label><select id="ticket-art-categoria"></select></div>
     <div class="field"><label>Unidad</label><input id="ticket-art-unidad" autocomplete="off"></div>
     <div class="field"><label>Proveedor</label><input id="ticket-art-proveedor" autocomplete="off"></div>
     <div class="field ticket-art-faena" id="ticket-art-faena-wrap" style="display:none">
@@ -1975,7 +1975,7 @@ textarea { resize: vertical; min-height: 80px; }
     <input type="hidden" id="gasto-fab-faena-id">
     <input type="hidden" id="gasto-fab-id">
     <div class="field"><label>Concepto</label><input id="gasto-fab-desc" placeholder="jambas, cortes, herraje..."></div>
-    <div class="field"><label>Tipo</label><input id="gasto-fab-tipo" placeholder="material, mano de obra..." value="gasto"></div>
+    <div class="field"><label>Categoría</label><select id="gasto-fab-tipo"></select></div>
     <div class="field"><label>Cantidad</label><input id="gasto-fab-cant" type="number" step="0.01" value="1"></div>
     <div class="field"><label>Precio unitario (€)</label><input id="gasto-fab-precio" type="number" step="0.01" placeholder="0.00"></div>
     <button class="btn btn-p" onclick="guardarGastoFabricacion(this)">💾 Guardar gasto</button>
@@ -2360,6 +2360,7 @@ const state = {
   terminadas:    [],
   clientes:      [],
   materiales:    [],
+  categorias:    [],
   faenaActualId: null,
   panelActual:   0,
   vistaFaena:    "menu",
@@ -5329,6 +5330,7 @@ async function procesarGastoFotoTicket(faenaId, file) {
     if (!d.ok) throw new Error(d.error || "Error al procesar el ticket");
     gastoIaOrigen[faenaId] = "ticket";
     gastoIaDatos[faenaId] = d.data;
+    await asegurarCategoriasMaterial();
     _renderTablaAnalisisTicket(d.data, `gasto-ia-tabla-${faenaId}`, faenaId);
     document.getElementById(`gasto-ia-box-${faenaId}`).style.display = "block";
     const n = (d.data.articulos || []).length;
@@ -5400,6 +5402,7 @@ async function procesarGastoDocumento(faenaId, file) {
     if (!d.ok) throw new Error(d.error || "Error al procesar el documento");
     gastoIaOrigen[faenaId] = "pdf";
     gastoIaDatos[faenaId] = d.data;
+    await asegurarCategoriasMaterial();
     _renderTablaAnalisisTicket(d.data, `gasto-ia-tabla-${faenaId}`, faenaId);
     document.getElementById(`gasto-ia-box-${faenaId}`).style.display = "block";
     const n = (d.data.articulos || []).length;
@@ -5494,6 +5497,65 @@ async function guardarGastoIA(faenaId, btn) {
   }
 }
 
+const CATEGORIAS_GASTO_DEFECTO = ["Trabajo", "Tableros", "Molduras-Maderas", "Herrajes", "Otros"];
+
+function nombresCategoriasMaterial() {
+  const deTabla = (state.categorias || []).map(c => String(c.nombre || "").trim()).filter(Boolean);
+  const base = deTabla.length ? deTabla.slice() : CATEGORIAS_GASTO_DEFECTO.slice();
+  const vistos = new Set(base.map(n => n.toLowerCase()));
+  for (const m of state.materiales || []) {
+    const c = String(m.categoria || "").trim();
+    if (c && !vistos.has(c.toLowerCase())) {
+      vistos.add(c.toLowerCase());
+      base.push(c);
+    }
+  }
+  return base;
+}
+
+function htmlOpcionesCategoriaGasto(selected) {
+  const sel = String(selected || "").trim();
+  const nombres = nombresCategoriasMaterial();
+  const lista = !sel || nombres.some(n => n.toLowerCase() === sel.toLowerCase()) ? nombres : [...nombres, sel];
+  return lista.map(n => `<option value="${escHtml(n)}"${n.toLowerCase() === sel.toLowerCase() ? " selected" : ""}>${escHtml(n)}</option>`).join("");
+}
+
+function rellenarSelectCategoria(el, selected) {
+  if (!el) return;
+  const sel = String(selected != null ? selected : el.value || "").trim();
+  el.innerHTML = htmlOpcionesCategoriaGasto(sel || "Otros");
+  const match = [...el.options].find(o => o.value.toLowerCase() === (sel || "Otros").toLowerCase());
+  if (match) el.value = match.value;
+}
+
+function aplicarCategoriasEnSelects(root) {
+  const base = root || document;
+  base.querySelectorAll("select[data-k='categoria'], #gasto-fab-tipo, #ticket-art-categoria").forEach(el => {
+    rellenarSelectCategoria(el, el.value);
+  });
+}
+
+async function asegurarCategoriasMaterial() {
+  try {
+    if (!Array.isArray(state.categorias) || !state.categorias.length) {
+      const cache = leerJSONLocal("categorias_cache", []);
+      if (Array.isArray(cache) && cache.length) state.categorias = cache;
+    }
+  } catch (e) {}
+  try {
+    const r = await fetch(`${getServerUrl()}/categorias-material`, { signal: faenasAbortTimeout(12000) });
+    if (r.ok) {
+      const d = await r.json();
+      if (d.ok && Array.isArray(d.data) && d.data.length) {
+        state.categorias = d.data;
+        localStorage.setItem("categorias_cache", JSON.stringify(state.categorias));
+      }
+    }
+  } catch (e) {}
+  aplicarCategoriasEnSelects();
+  return state.categorias || [];
+}
+
 function _buscarGastoFabricacion(f, gastoId) {
   if (!f || gastoId == null || gastoId === "") return null;
   const sid = String(gastoId);
@@ -5510,12 +5572,13 @@ function abrirGastoFabricacion(faenaId, gastoId = "") {
   document.getElementById("gasto-fab-id").value = gasto?.id || "";
   document.getElementById("gasto-fab-title").textContent = gasto ? "🧾 Editar gasto" : "🧾 Nuevo gasto";
   document.getElementById("gasto-fab-desc").value = gasto?.descripcion || "";
-  document.getElementById("gasto-fab-tipo").value = gasto?.tipo || "gasto";
+  rellenarSelectCategoria(document.getElementById("gasto-fab-tipo"), gasto?.tipo || "Otros");
   document.getElementById("gasto-fab-cant").value = gasto?.cantidad ?? 1;
   document.getElementById("gasto-fab-precio").value = gasto?.precio_unitario ?? "";
   const btnEliminar = document.getElementById("gasto-fab-eliminar");
   if (btnEliminar) btnEliminar.style.display = gasto ? "block" : "none";
   abrirModal("m-gasto-fabricacion");
+  asegurarCategoriasMaterial();
 }
 
 async function guardarGastoFabricacion(btn) {
@@ -6565,7 +6628,6 @@ function _fmtEurTicket(n) {
 function _ticketArtBodyHtml(a, i, mostrarFaena) {
   const nombre = escHtml(a.nombre || "");
   const definicion = escHtml(a.definicion || "");
-  const categoria = escHtml(a.categoria || "Otro");
   const unidad = escHtml(a.unidad || "ud");
   const proveedor = escHtml(a.proveedor || "");
   const cantidad = Number.isFinite(Number(a.cantidad)) ? a.cantidad : 0;
@@ -6598,7 +6660,7 @@ function _ticketArtBodyHtml(a, i, mostrarFaena) {
     <div class="ticket-art-row-2">
       <div class="ticket-art-field ticket-art-field-compact">
         <label>Categoría</label>
-        <input type="text" data-k="categoria" value="${categoria}" autocomplete="off" style="min-height:34px;font-size:14px;padding:4px 8px">
+        <select data-k="categoria">${htmlOpcionesCategoriaGasto(a.categoria || "Otro")}</select>
       </div>
       <div class="ticket-art-field ticket-art-field-compact">
         <label>Unidad</label>
@@ -7289,6 +7351,7 @@ async function procesarTicketConIA() {
         document.getElementById("ticket-json-movil").value = JSON.stringify(data.data, null, 2);
       } catch (eJson2) {}
       try {
+        await asegurarCategoriasMaterial();
         _renderTablaAnalisisTicket(data.data);
       } catch (eRender) {
         console.error(eRender);
@@ -7456,7 +7519,7 @@ function anadirFilaManual() {
   if (tbody) tbody.insertAdjacentHTML("beforeend", filaFormularioManualHtml());
 }
 
-function usarFormularioManual() {
+async function usarFormularioManual() {
   const filas = Array.from(document.querySelectorAll("#ticket-formulario-manual tr"));
   const articulos = filas.map(tr => {
     const valor = clave => (tr.querySelector(`[data-manual="${clave}"]`)?.value || "").trim();
@@ -7469,6 +7532,7 @@ function usarFormularioManual() {
   ticketOrigenAnalisis = "texto";
   ticketAnalisisActual = { proveedor: articulos[0].proveedor || "", fecha: "", articulos };
   document.getElementById("ticket-json-movil").value = JSON.stringify(ticketAnalisisActual, null, 2);
+  await asegurarCategoriasMaterial();
   _renderTablaAnalisisTicket(ticketAnalisisActual);
   document.getElementById("ticket-paso3").style.display = "block";
   document.getElementById("ticket-paso4").style.display = "none";
@@ -7491,6 +7555,7 @@ async function procesarTextoManual() {
       ticketOrigenAnalisis = "texto";
       ticketAnalisisActual = d.data;
       document.getElementById("ticket-json-movil").value = JSON.stringify(d.data, null, 2);
+      await asegurarCategoriasMaterial();
       _renderTablaAnalisisTicket(d.data);
       document.getElementById("ticket-paso3").style.display = "block";
       toast(`✓ ${d.data.articulos.length} artículos procesados. Revisa tabla y guarda.`);
@@ -8838,6 +8903,8 @@ function hidratarDesdeCache() {
   if (Array.isArray(terminadas)) state.terminadas = filtrarFaenasEliminadas(terminadas);
   if (Array.isArray(clientes) && clientes.length) state.clientes = clientes;
   if (Array.isArray(materiales) && materiales.length) state.materiales = materiales;
+  const categorias = leerJSONLocal("categorias_cache", []);
+  if (Array.isArray(categorias) && categorias.length) state.categorias = categorias;
   incorporarFaenasPendientes();
   purgarRegistrosDeFaenasInactivas();
   localStorage.setItem("faenas_cache", JSON.stringify(state.faenas));
@@ -8866,6 +8933,7 @@ let _fondoEnCurso = false;
 async function actualizarEnSegundoPlano() {
   if (_fondoEnCurso) return;
   _fondoEnCurso = true;
+  asegurarCategoriasMaterial();
   try {
     await cargarDatosIniciales(true, true);
     state._cargando = false;
@@ -8890,7 +8958,7 @@ async function recargarDatos() {
 
 async function init() {
   // Forzar descarga de UI nueva si el SW tenía una versión vieja
-  const UI_VER = "73-reset-ticket";
+  const UI_VER = "74-categorias-gasto";
   try {
     const fuerza = /[?&](v|refresh)=/i.test(location.search || "");
     if (fuerza || localStorage.getItem("faenas_ui_ver") !== UI_VER) {

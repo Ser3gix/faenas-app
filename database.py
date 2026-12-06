@@ -1316,6 +1316,8 @@ _MAPA_CATEGORIA_MATERIAL = {
     "maderas": "Molduras-Maderas",
     "molduras-maderas": "Molduras-Maderas",
     "trabajo": "Trabajo",
+    "adhesivo": "Adhesivos y colas",
+    "adhesivos": "Adhesivos y colas",
 }
 
 

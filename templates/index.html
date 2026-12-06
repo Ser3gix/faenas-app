@@ -1537,13 +1537,8 @@ hr { border: none; border-top: 1px solid var(--sawdust); margin: 16px 0; }
       <div><label>Descripción</label><input id="g-desc" placeholder="Bisagras, tableros, transporte..."></div>
     </div>
     <div class="form-grid">
-      <div><label>Tipo</label>
-        <select id="g-tipo">
-          <option value="herraje">Herraje</option>
-          <option value="tablero">Tablero</option>
-          <option value="transporte">Transporte</option>
-          <option value="otro">Otro</option>
-        </select>
+      <div><label>Categoría</label>
+        <select id="g-tipo"></select>
       </div>
     </div>
     <div class="form-grid">
@@ -2946,7 +2941,16 @@ async function cargarCategorias(forzar) {
 
 function nombresCategorias() {
   const n = (state.categorias || []).map(c => c.nombre).filter(Boolean);
-  return n.length ? n : ["Trabajo", "Tableros", "Molduras-Maderas", "Herrajes", "Otros"];
+  const base = n.length ? n.slice() : ["Trabajo", "Tableros", "Molduras-Maderas", "Herrajes", "Otros"];
+  const vistos = new Set(base.map(x => String(x).toLowerCase()));
+  for (const m of state.materiales || []) {
+    const c = String(m.categoria || "").trim();
+    if (c && !vistos.has(c.toLowerCase())) {
+      vistos.add(c.toLowerCase());
+      base.push(c);
+    }
+  }
+  return base;
 }
 function opcionesCategoriaHtml(selected) {
   const sel = selected || "Otros";
@@ -4592,7 +4596,17 @@ function abrirGasto(faenaId) {
   setEstadoGastosPdf("");
   const btnElim = document.getElementById("gasto-eliminar-btn");
   if (btnElim) btnElim.style.display = "none";
+  rellenarCategoriaGasto("Otros");
   abrirModal("m-gasto");
+  cargarCategorias(true).then(() => rellenarCategoriaGasto(document.getElementById("g-tipo").value || "Otros"));
+}
+function rellenarCategoriaGasto(valor) {
+  const el = document.getElementById("g-tipo");
+  if (!el) return;
+  el.innerHTML = opcionesCategoriaHtml(valor || "Otros");
+  const sel = String(valor || "").trim();
+  const match = [...el.options].find(o => o.value.toLowerCase() === sel.toLowerCase());
+  if (match) el.value = match.value;
 }
 function abrirEditarGasto(gastoId, faenaId) {
   const gasto = (state.detalleActual.gastos || []).find(g => String(g.id) === String(gastoId));
@@ -4601,13 +4615,14 @@ function abrirEditarGasto(gastoId, faenaId) {
   document.getElementById("gasto-id").value = gasto.id;
   document.getElementById("gasto-modal-title").textContent = "✏️ Editar Gasto";
   document.getElementById("g-desc").value = gasto.descripcion || "";
-  document.getElementById("g-tipo").value = gasto.tipo || "otro";
+  rellenarCategoriaGasto(gasto.tipo || "Otros");
   document.getElementById("g-cant").value = gasto.cantidad ?? 1;
   document.getElementById("g-precio").value = gasto.precio_unitario ?? 0;
   const btnElim = document.getElementById("gasto-eliminar-btn");
   if (btnElim) btnElim.style.display = "inline-flex";
   cerrarModal("m-detalle");
   abrirModal("m-gasto");
+  cargarCategorias(true).then(() => rellenarCategoriaGasto(document.getElementById("g-tipo").value || gasto.tipo || "Otros"));
 }
 async function guardarGasto() {
   const faenaId = document.getElementById("gasto-faena-id").value;
