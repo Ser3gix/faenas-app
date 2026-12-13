@@ -2116,6 +2116,14 @@ def _chat_jimmi_turno(pregunta, historial=None, faena_id=None, modo="todo"):
     if not pregunta:
         return {"ok": False, "error": "Escribe una pregunta"}
 
+    try:
+        from jimmi_ollama import atender_local
+        local_ollama = atender_local(pregunta, faena_id=faena_id)
+        if local_ollama:
+            return local_ollama
+    except Exception as e:
+        print("jimmi ollama:", e)
+
     historial = [m for m in (historial or []) if isinstance(m, dict)][-16:]
     modo = normalizar_modo(modo)
     local = None
