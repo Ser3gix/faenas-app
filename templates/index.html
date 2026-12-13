@@ -1808,7 +1808,7 @@ hr { border: none; border-top: 1px solid var(--sawdust); margin: 16px 0; }
     <div class="modal-title">💶 Añadir / Actualizar Precio</div>
     <input type="hidden" id="precio-mat-id">
     <div class="form-grid g1"><div><label>Proveedor *</label><input id="precio-prov" placeholder="Nombre del proveedor"></div></div>
-    <div class="form-grid g1"><div><label>Precio unitario (€) *</label><input type="number" id="precio-val" placeholder="0.00" step="0.01"></div></div>
+    <div class="form-grid g1"><div><label id="precio-val-label">Precio unitario (€) *</label><input type="number" id="precio-val" placeholder="0.00" step="0.01"></div></div>
     <div class="btn-row">
       <button class="btn btn-p" onclick="guardarPrecio()">Guardar precio</button>
       <button class="btn btn-s" onclick="cerrarModal('m-precio')">Cancelar</button>
@@ -3333,8 +3333,9 @@ function renderMateriales() {
         <tbody>
           ${cats[cat].map(m => {
             const precios = [...(m.precios||[])].sort((a,b) => a.precio_unitario - b.precio_unitario);
+            const unidadPrecio = String(m.unidad || "").toLowerCase().replace("²", "2") === "m2" ? "€/m²" : "€";
             const preciosTxt = precios.map((p, i) =>
-              `<span class="${i===0?"precio-min":""}">${esc(p.proveedor)}: ${parseFloat(p.precio_unitario).toFixed(2)}€</span>`
+              `<span class="${i===0?"precio-min":""}">${esc(p.proveedor)}: ${parseFloat(p.precio_unitario).toFixed(2)} ${unidadPrecio}</span>`
             ).join(" &nbsp;·&nbsp; ");
             const definicion = m.definicion ? esc(m.definicion) : "—";
             return `<tr>
@@ -3365,7 +3366,7 @@ function abrirMaterial(id) {
   document.getElementById("material-editar-definicion").value = m.definicion || "";
   const precios = [...(m.precios || [])].sort((a,b) => Number(a.precio_unitario) - Number(b.precio_unitario));
   document.getElementById("material-editar-precios").innerHTML = precios.length
-    ? `<strong>Precios registrados</strong><table class="gastos-table"><thead><tr><th>Proveedor</th><th>Precio</th></tr></thead><tbody>${precios.map((p,i) => `<tr><td><input data-precio-proveedor="${i}" value="${esc(p.proveedor)}"></td><td><input type="number" step="0.01" data-precio-valor="${i}" value="${Number(p.precio_unitario || 0).toFixed(2)}"></td></tr>`).join("")}</tbody></table>`
+    ? `<strong>Precios registrados</strong><table class="gastos-table"><thead><tr><th>Proveedor</th><th>${String(m.unidad || "").toLowerCase().replace("²", "2") === "m2" ? "Precio (€/m²)" : "Precio"}</th></tr></thead><tbody>${precios.map((p,i) => `<tr><td><input data-precio-proveedor="${i}" value="${esc(p.proveedor)}"></td><td><input type="number" step="0.01" data-precio-valor="${i}" value="${Number(p.precio_unitario || 0).toFixed(2)}"></td></tr>`).join("")}</tbody></table>`
     : "<strong>Precios registrados</strong><div style='color:#888;margin-top:6px'>Sin precios</div>";
   abrirModal("m-material-detalle");
 }
@@ -4734,6 +4735,12 @@ function abrirPrecio(matId) {
   document.getElementById("precio-mat-id").value = matId;
   document.getElementById("precio-prov").value = "";
   document.getElementById("precio-val").value = "";
+  const m = (state.materiales || []).find(x => String(x.id) === String(matId));
+  const lab = document.getElementById("precio-val-label");
+  if (lab) {
+    const esM2 = String((m && m.unidad) || "").toLowerCase().replace("²", "2") === "m2";
+    lab.textContent = esM2 ? "Precio (€/m²) *" : "Precio unitario (€) *";
+  }
   abrirModal("m-precio");
 }
 async function guardarPrecio() {
@@ -5948,7 +5955,9 @@ function asignarMaterialTableroOpt(idx, materialId) {
   const m = (state.materiales || []).find(x => String(x.id) === String(materialId));
   if (!m) return;
   const pu = precioMinMaterialOpt(m);
-  if (inpP && pu != null) inpP.value = pu;
+  const unid = String(m.unidad || "").toLowerCase().replace("²", "2");
+  // El campo del optimizador es €/m². No copiar un precio por tablero.
+  if (inpP && pu != null && unid === "m2") inpP.value = pu;
   // Intentar medidas 2800x2070 / 2440x1220 del nombre
   const dims = String(m.nombre || "").match(/(\d{3,4})\s*[x×]\s*(\d{3,4})/i);
   if (dims) {
@@ -6451,7 +6460,8 @@ function renderConsultaMat() {
       </div>
       <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:8px">${precios.map((p, i) => {
         const fn = `usarMaterialEnPresupuestoPc(${JSON.stringify(m.nombre)},${p.precio_unitario})`;
-        return `<span style="font-size:0.78rem;${i===0?"color:var(--green);font-weight:500":"color:#666"}">${esc(p.proveedor||"—")}: ${parseFloat(p.precio_unitario).toFixed(2)}€
+        const unidadTxt = String(m.unidad || "").toLowerCase().replace("²", "2") === "m2" ? " €/m²" : "€";
+        return `<span style="font-size:0.78rem;${i===0?"color:var(--green);font-weight:500":"color:#666"}">${esc(p.proveedor||"—")}: ${parseFloat(p.precio_unitario).toFixed(2)}${unidadTxt}
           <button class="btn btn-s btn-sm" style="padding:2px 6px;font-size:0.65rem;margin-left:4px" onclick='${fn}'>Usar</button></span>`;
       }).join("")}</div>
     </div>`;
@@ -6635,7 +6645,22 @@ async function usarMaterialEnPresupuestoPc(nombre, precio) {
   document.getElementById("presupuesto-bloque").value = bloque;
   document.getElementById("presupuesto-desc").value = nombre;
   document.getElementById("presupuesto-tipo").value = "material";
-  document.getElementById("presupuesto-cant").value = 1;
+  const mat = (state.materiales || []).find(x => String(x.nombre) === String(nombre));
+  const unid = String((mat && mat.unidad) || "").toLowerCase().replace("²", "2");
+  let cantidad = 1;
+  if (unid === "m2") {
+    const dims = String(nombre || "").match(/(\d{3,4})\s*[x×]\s*(\d{3,4})/i);
+    const area = dims ? (Number(dims[1]) * Number(dims[2]) / 1000000) : 0;
+    if (!(area >= 1)) {
+      toast("Este precio es €/m². Pon los m² en la cantidad.", true);
+      document.getElementById("presupuesto-cant").value = "";
+      document.getElementById("presupuesto-precio").value = Number(precio || 0);
+      cerrarModal("m-consulta-mat");
+      return;
+    }
+    cantidad = Math.round(area * 10000) / 10000;
+  }
+  document.getElementById("presupuesto-cant").value = cantidad;
   document.getElementById("presupuesto-precio").value = Number(precio || 0);
   cerrarModal("m-consulta-mat");
   await guardarPresupuestoItem();

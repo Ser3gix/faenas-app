@@ -4198,6 +4198,27 @@ def _parse_bool_seguro(valor, por_defecto=True):
     return por_defecto
 
 
+def _tablero_precio_m2(nombre, unidad, precio, categoria=""):
+    """Si el precio guardado es el de un tablero entero, pásalo a €/m²."""
+    texto = f"{nombre or ''} {categoria or ''}".lower()
+    if not any(k in texto for k in ("tablero", "agplast", "mdf", "melamina", "agadir")):
+        return unidad, precio
+    dims = re.search(r"(\d{3,4})\s*[x×]\s*(\d{3,4})", str(nombre or ""), re.I)
+    if not dims:
+        return unidad, precio
+    try:
+        precio = float(precio or 0)
+    except (TypeError, ValueError):
+        return unidad, precio
+    area = int(dims.group(1)) * int(dims.group(2)) / 1_000_000.0
+    if area < 1 or precio <= 0:
+        return unidad, precio
+    por_m2 = precio / area
+    if precio >= 40 and 4 <= por_m2 <= 40:
+        return "m2", round(por_m2, 4)
+    return "m2", precio
+
+
 def _persistir_resultado_ia_en_nube(faena_id, origen, data):
     faena_id_ok = _parse_faena_id_seguro(faena_id)
     proveedor_global = str((data or {}).get("proveedor") or "").strip()
@@ -4238,6 +4259,12 @@ def _persistir_resultado_ia_en_nube(faena_id, origen, data):
                 if mat:
                     mat_id = mat.get("id")
                     unidad = a.get("unidad") or mat.get("unidad") or "ud"
+                    # Un tablero ya marcado en €/m² no vuelve a «ud» por un ticket mal leído.
+                    unidad_prev = str(mat.get("unidad") or "").lower().replace("²", "2")
+                    unidad_nueva = str(unidad or "").lower().replace("²", "2")
+                    cat_prev = str(a.get("categoria") or mat.get("categoria") or "").lower()
+                    if unidad_prev == "m2" and unidad_nueva != "m2" and "tablero" in cat_prev:
+                        unidad = "m2"
                     categoria = a.get("categoria") or mat.get("categoria") or "Otro"
                     definicion = a.get("definicion")
                     if not definicion:
@@ -4258,6 +4285,16 @@ def _persistir_resultado_ia_en_nube(faena_id, origen, data):
                     resumen["materiales_creados"] += 1
 
                 precio = _to_float_seguro(a.get("precio_unitario"))
+                unidad_base = a.get("unidad") or (mat.get("unidad") if mat else "") or "ud"
+                categoria_base = a.get("categoria") or (mat.get("categoria") if mat else "") or ""
+                unidad_precio, precio_m2 = _tablero_precio_m2(
+                    nombre, unidad_base, precio, categoria_base
+                )
+                if unidad_precio == "m2":
+                    unidad = "m2"
+                    precio = precio_m2
+                    if mat_id:
+                        conn.execute("UPDATE materiales SET unidad=? WHERE id=?", ("m2", mat_id))
                 proveedor_linea = str(a.get("proveedor") or proveedor_global or "").strip()
                 if mat_id and proveedor_linea and precio > 0:
                     ex = conn.execute(
@@ -7372,9 +7409,10 @@ def _tarifas_almacen_polyboard(espesores=None, herrajes=None):
             precio, prov = _precio_min_material(conn, m["id"])
             if precio is None:
                 continue
-            # Preferir m2; luego ud
-            score = 0 if unid in ("m2", "m2") else 1
-            candidatos.append((score, precio, prov, m, unid))
+            # El optimizador calcula en €/m². No usar un precio guardado por tablero.
+            if unid not in ("m2", "m²"):
+                continue
+            candidatos.append((0, precio, prov, m, "m2"))
         candidatos.sort(key=lambda x: (x[0], x[1]))
         if candidatos:
             _sc, precio, prov, m, unid = candidatos[0]

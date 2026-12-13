@@ -1820,8 +1820,10 @@ def _texto_materiales(filas, tokens, limite=15):
             }
             orden.append(nombre)
         if f.get("precio_unitario") is not None:
+            unid = str(f.get("unidad") or "").strip()
+            sufijo = " €/m²" if unid.lower().replace("²", "2") == "m2" else (f" €/{unid}" if unid else " €")
             agrupados[nombre]["precios"].append(
-                f"{(f.get('proveedor') or 'sin proveedor')}: {_fmt_precio(f.get('precio_unitario'))}"
+                f"{(f.get('proveedor') or 'sin proveedor')}: {_fmt_precio(f.get('precio_unitario'))}{sufijo}"
             )
     n = len(orden)
     q = " ".join(tokens) if tokens else "el catálogo"
@@ -2176,6 +2178,7 @@ def _chat_jimmi_turno(pregunta, historial=None, faena_id=None, modo="todo"):
         "Primero usa tarifas, extracciones y tiempos propios. Si falta un precio o piden buscar en web/tiendas, busca en internet y cita fuente y fecha. "
         "Si la petición es vaga, pregunta 2 o 3 datos (medida, tipo, uso) antes de buscar. "
         "Los precios de compra van con IVA incluido. "
+        "Si un tablero tiene unidad m2, su precio es €/m², no el precio del tablero entero. El coste es m² por ese precio. "
         "Si ofreces materiales o precios web para aceptar, termina con UN bloque ```json con VARIAS tiendas distintas (mínimo 4 si es posible): "
         "{proveedor:null, fecha, total_ticket, articulos:[{nombre,cantidad,precio_unitario,total,unidad,categoria,definicion,fuente,url,proveedor}]}. "
         "Cada artículo = una tienda distinta. url = ficha DIRECTA del producto (nunca la home ni el buscador). "
